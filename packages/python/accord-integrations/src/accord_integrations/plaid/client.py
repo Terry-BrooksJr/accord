@@ -23,22 +23,27 @@ class PlaidClient:
         self,
         client_id: str,
         secret: str,
-        enviornment: PlaidEnvironment,
+        environment: PlaidEnvironment,
         plaid_API_version: str = None,
         timeout: int = 30,
         num_of_retries: int = 3,
     ):
-        """Create a client for communicating with Plaid services. The client uses the supplied credentials, environment, and API version for its requests.
+        """Configure the Plaid client for the selected environment. The client settings control API version, request timeout, and retry behavior.
 
         Args:
-            client_id: The identifier used to authenticate with Plaid.
-            secret: The secret used to authenticate with Plaid.
-            enviornment: The Plaid environment to use for requests.
-            plaid_API_version: The Plaid API version to use, or None to use the default version ("2020-09-14").
+            client_id: The Plaid client identifier.
+            secret: The Plaid secret.
+            environment: The Plaid environment to use.
+            plaid_API_version: The Plaid API version, or None to use the default version.
+            timeout: The request timeout in seconds.
+            num_of_retries: The maximum number of request retries.
+
+        Returns:
+            None.
         """
         self._client_id = client_id
         self._secret = secret
-        self._enviornment = enviornment
+        self._environment = environment
         self._api_version = (
             "2020-09-14" if plaid_API_version is None else plaid_API_version
         )
@@ -59,15 +64,18 @@ class PlaidClient:
         products: Sequence[Products] = None,
         country_codes: Sequence[CountryCode] = None,
     ) -> Optional[str]:
-        """Find the identifier of a financial institution by name. The search can be limited to specific products and country codes.
+        """Find the identifier for a financial institution by name. Return None when no matching institution is found.
 
         Args:
-            institution_name: The name of the financial institution to find.
-            products: The Plaid products supported by the institution, or None to search for transactions support.
-            country_codes: The countries where the institution should operate, or None to search in the United States.
+            institution_name: The name of the institution to search for.
+            products: The Plaid products to use when searching.
+            country_codes: The country codes to include in the search.
 
         Returns:
-            The institution identifier if a matching institution is found, or None otherwise.
+            The institution identifier, or None if no institution is found.
+
+        Raises:
+            AmbiguousInstitutionError: If the search returns multiple institutions.
         """
         if products is None:
             products = ["transactions"]
@@ -106,13 +114,13 @@ class PlaidClient:
         self,
         public_token: str,
     ) -> ItemPublicTokenExchangeResponse:
-        """Exchange a public token for a Plaid item access token. The response contains the credentials needed to access the linked financial account.
+        """Exchange a public token for the associated Plaid item credentials. The response contains the credentials needed to access the item.
 
         Args:
-            public_token: The public token received from the Plaid Link flow.
+            public_token: The public token to exchange.
 
         Returns:
-            The response containing the item's access token and metadata.
+            The response containing the item's access credentials.
         """
         return await self._client.item.exchange_public_token(
                 public_token=public_token
@@ -123,13 +131,13 @@ class PlaidClient:
         self,
         institution_id: str,
     ) -> str:
-        """Create a public token for a Plaid sandbox institution. The token can be used to test the public-token exchange flow.
+        """Create a sandbox public token for a financial institution. The token can be used to simulate connecting an account in Plaid Link.
 
         Args:
-            institution_id: The identifier of the sandbox institution.
+            institution_id: The identifier of the institution to connect.
 
         Returns:
-            The public token response for the institution.
+            The sandbox public token.
         """
         pt_response = await self._client.sandbox.create_public_token(
             institution_id=institution_id,
