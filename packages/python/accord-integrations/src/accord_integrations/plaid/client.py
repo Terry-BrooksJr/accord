@@ -1,7 +1,6 @@
 from enum import StrEnum
 from plaid import (
     Plaid,
-    Configuration,
     PlaidEnvironment,
     AsyncPlaid,
     LinkTokenCreateResponse,
@@ -12,7 +11,7 @@ from typing import List, Optional
 import json
 from collections.abc import Sequence
 from plaid import Products, CountryCode
-
+from accord_integrations.exceptions import AmbiguousInstitutionError
 
 class PlaidClient:
     PLAID_BASE_URLS = {
@@ -40,7 +39,6 @@ class PlaidClient:
         self._client_id = client_id
         self._secret = secret
         self._enviornment = enviornment
-        self._base_url = self.PLAID_BASE_URLS[self._enviornment]
         self._api_version = (
             "2020-09-14" if plaid_API_version is None else plaid_API_version
         )
@@ -75,21 +73,20 @@ class PlaidClient:
             products = ["transactions"]
         if country_codes is None:
             country_codes = ["US"]
-        response = json.loads(
-            await self._client.institutions.search(
+        response = await self._client.institutions.search(
                 query=institution_name, products=products, country_codes=country_codes
             )
-        )
         institutions = (
             response.get("institutions", []) if isinstance(response, dict) else []
         )
         if not institutions:
             return None
-
-        institution = institutions[0]
-        if not isinstance(institution, dict):
-            return None
-        return institution.get("institution_id")
+        if len(institutions) > 1:
+            raise AmbiguousInstitutionError(f"Single Insitution Not Found. Found {len(institutions)} options.")  
+        for institution in institutions:
+            if not isinstance(institution, dict):
+                return None
+            return institution.get("institution_id")
 
     async def create_link_token(
         self,
