@@ -1,0 +1,4 @@
+[dependency-groups]
+dev = [
+    "black>=26.12.0",
+]

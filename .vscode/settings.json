@@ -1,7 +1,7 @@
 {
     "[go]": {
         "editor.codeActionsOnSave": {
-            "source.organizeImports": "never"
+            "source.organizeImports": "always"
         },
         "editor.defaultFormatter": "alpsmonaco.go-imports-alphabetical",
         "editor.formatOnSave": true, //optional

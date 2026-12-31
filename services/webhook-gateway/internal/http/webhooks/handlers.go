@@ -4,6 +4,7 @@ import (
 	"accord/services/webhook-gateway/internal/journal"
 	"accord/services/webhook-gateway/internal/signatures"
 	stripeprovider "accord/services/webhook-gateway/internal/signatures/providers/stripe"
+	plaidprovider "accord/services/webhook-gateway/internal/signatures/providers/plaid"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +15,10 @@ import (
 
 	"github.com/google/uuid"
 )
+
+
+// Handler Functions
+	// START - Stripe
 
 func NewStripeHandler(
 	repo signatures.WebhookReceiptRepository,
@@ -55,11 +60,9 @@ type StripeHandler struct {
 	Logger       *slog.Logger
 	now          func() time.Time
 }
-
-// Handler Functions
 func (sh *StripeHandler) CatchWebhook(
 	w http.ResponseWriter,
-	r *http.Request,
+	r *http.Request,XP
 ) {
 	currentTime := sh.now()
 	ctx := r.Context()
@@ -173,5 +176,53 @@ func (sh *StripeHandler) CatchWebhook(
 		sh.Logger.ErrorContext(ctx, fmt.Sprintf("failed to encode Stripe post procerssing responder: %s", err), "correlationID", incomingRequestCorrelationID)
 	}
 }
+	// END - Stripe
 
-// Routes
+	// START - Plaid
+
+func NewPlaidHandler(
+	repo signatures.WebhookReceiptRepository,
+	rejectionLog signatures.WebhookRejectionRepository,
+	verifier signatures.WebhookVerifier,
+	maxBodyBytes int64,
+	logger *slog.Logger,
+) (*PlaidHandler, error) {
+	if repo == nil {
+		return nil, errors.New("repo cannot be of nil value")
+	}
+	if rejectionLog == nil {
+		return nil, errors.New("rejection log cannot be of nil value")
+	}
+	if verifier == nil {
+		return nil, errors.New("verifier cannot be of nil value")
+	}
+	if maxBodyBytes <= 0 {
+		maxBodyBytes = 1 << 20
+	}
+	if logger == nil {
+		logger = slog.Default()
+	}
+	return &PlaidHandler{
+		Repo:         repo,
+		RejectionLog: rejectionLog,
+		Verifier:     verifier,
+		MaxBodyBytes: maxBodyBytes,
+		Logger:       logger,
+		now:          time.Now,
+	}, nil
+}
+
+type PlaidHandler struct {
+	Repo         signatures.WebhookReceiptRepository
+	RejectionLog signatures.WebhookRejectionRepository
+	Verifier     signatures.WebhookVerifier
+	MaxBodyBytes int64
+	Logger       *slog.Logger
+	now          func() time.Time
+}
+func (ph *PlaidHandler) CatchWebhook(
+	w http.ResponseWriter,
+	r *http.Request,){
+
+	}
+	// END - Plaid

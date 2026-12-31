@@ -24,14 +24,28 @@ func main() {
 	}
 	_, StripeEndpointSecretExists := os.LookupEnv("STRIPE_ENDPOINT_SECRET")
 	if !StripeEndpointSecretExists {
-		logger.Error("REQUIRED ENV VAR `STRIPE_ENDPOINT_SECRET` NOT SET...Exiting... ")
+		logger.Error("REQUIRED ENV VAR `STRIPE_ENDPOINT_SECRET` NOT SET...Exiting...\n ")
 		os.Exit(1)
 
 	}
-
+	_, PlaidClientIDExists := os.LookupEnv("PLAID_CLIENT_ID")
+	if !PlaidClientIDExists {
+		logger.Error("REQUIRED ENV VAR `PLAID_CLIENT_ID` NOT SET...Exiting...\n ")
+		os.Exit(1)
+	}
+		_, PlaidSecretExists := os.LookupEnv("PLAID_SECRET")
+	if !PlaidSecretExists {
+		logger.Error("REQUIRED ENV VAR `PLAID_SECRET` NOT SET...Exiting...\n ")
+		os.Exit(1)
+	}
+		_, PlaidAPIHostExists := os.LookupEnv("PLAID_API_HOST")
+	if !PlaidAPIHostExists {
+		logger.Error("REQUIRED ENV VAR `PLAID_API_HOST` NOT SET...Exiting...\n ")
+		os.Exit(1)
+	}
 	_, DatabaseDSNExists := os.LookupEnv("DATABASE_DSN")
 	if !DatabaseDSNExists {
-		logger.Error("REQUIRED ENV VAR `DATABASE_DSN` NOT SET...Exiting... ")
+		logger.Error("REQUIRED ENV VAR `DATABASE_DSN` NOT SET...Exiting...\n ")
 		os.Exit(1)
 	}
 	RecieptDBConnection, err := journal.NewRepository(os.Getenv("DATABASE_DSN"))
@@ -66,7 +80,7 @@ func main() {
 	GatewayMux.HandleFunc("POST /v1/stripe", stripeHandler.CatchWebhook)
 	GatewayMux.HandleFunc("GET /v1/health", utility.StatusHandler)
 
-	log.Println("Server starting on :8080...")
+	log.Println("Server starting on :8080...\n")
 	if err := http.ListenAndServe(":8080", GatewayMux); err != nil {
 		logger.Error(fmt.Sprintf("Server failed: %v", err))
 		os.Exit(1)
