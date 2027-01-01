@@ -84,17 +84,13 @@ class PlaidClient:
         response = await self._client.institutions.search(
                 query=institution_name, products=products, country_codes=country_codes
             )
-        institutions = (
-            response.get("institutions", []) if isinstance(response, dict) else []
-        )
+        institutions = response.institutions
         if not institutions:
             return None
         if len(institutions) > 1:
-            raise AmbiguousInstitutionError(f"Single Insitution Not Found. Found {len(institutions)} options.")  
-        for institution in institutions:
-            if not isinstance(institution, dict):
-                return None
-            return institution.get("institution_id")
+            raise AmbiguousInstitutionError(f"Single Insitution Not Found. Found {len(institutions)} options.") 
+        if len(institutions) == 1:
+            return institutions[0].institution_id
 
     async def create_link_token(
         self,
