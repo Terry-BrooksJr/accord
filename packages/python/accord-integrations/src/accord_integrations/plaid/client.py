@@ -5,7 +5,6 @@ from plaid import (
     AsyncPlaid,
     LinkTokenCreateResponse,
     ItemPublicTokenExchangeResponse,
-    SandboxPublicTokenCreateResponse,
 )
 from typing import List, Optional
 import json
@@ -14,10 +13,6 @@ from plaid import Products, CountryCode
 from accord_integrations.exceptions import AmbiguousInstitutionError
 
 class PlaidClient:
-    PLAID_BASE_URLS = {
-        PlaidEnvironment.SANDBOX: "https://sandbox.plaid.com",
-        PlaidEnvironment.PRODUCTION: "https://production.plaid.com",
-    }
 
     def __init__(
         self,
@@ -35,24 +30,27 @@ class PlaidClient:
             secret: The Plaid secret.
             environment: The Plaid environment to use.
             plaid_API_version: The Plaid API version, or None to use the default version.
-            timeout: The request timeout in seconds.
-            num_of_retries: The maximum number of request retries.
 
         Returns:
             None.
         """
+        if timeout <= 0:
+            raise ValueError("Timeout must be greater than zero.")
+
+        if num_of_retries < 0:
+            raise ValueError("Retry count cannot be negative.")
         self._client_id = client_id
         self._secret = secret
         self._environment = environment
         self._api_version = (
             "2020-09-14" if plaid_API_version is None else plaid_API_version
         )
-        self._timeout = 30 if timeout == 30 else timeout
-        self._retry_limit = 3 if num_of_retries == 3 else num_of_retries
+        self._timeout = timeout
+        self._retry_limit = num_of_retries
         self._client = AsyncPlaid(
             client_id=self._client_id,
             secret=self._secret,
-            environment=self._enviornment,
+            environment=self._environment,            
             version=self._api_version,
             timeout=self._timeout,
             max_retries=self._retry_limit,
